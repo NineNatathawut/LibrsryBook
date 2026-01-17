@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ระบบจัดการหนังสือ</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+        .input-group { margin-bottom: 10px; }
+        input { padding: 5px; width: 200px; }
+        button { padding: 5px 15px; cursor: pointer; background-color: #4CAF50; color: white; border: none; }
+        .book-item { border: 1px solid #ddd; padding: 10px; margin-top: 10px; display: flex; justify-content: space-between; }
+        .delete-btn { background-color: #f44336; }
+    </style>
+</head>
+<body>
+    <h2>📚 </h2>
+    
+    <div style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
+        <div class="input-group"><input type="text" id="title" placeholder="ชื่อหนังสือ"></div>
+        <div class="input-group"><input type="text" id="isbn" placeholder="ISBN"></div>
+        <div class="input-group"><input type="number" id="year" placeholder="ปีที่พิมพ์"></div>
+        <div class="input-group"><input type="text" id="category" placeholder="หมวดหมู่"></div>
+        <button onclick="addBook()">เพิ่มหนังสือ</button>
+    </div>
+
+    <h3>รายชื่อหนัง:</h3>
+    <div id="bookList"></div>
+
+    <script>
+        const API_URL = '/api/books';
+
+        async function loadBooks() {
+            const res = await fetch(API_URL);
+            const books = await res.json();
+            const list = document.getElementById('bookList');
+            list.innerHTML = ''; 
+            books.forEach(book => {
+                list.innerHTML += `
+                    <div class="book-item">
+                        <div>
+                            <strong>${book.Title}</strong> (${book.YearPublished})<br>
+                            <small>ISBN: ${book.ISBN} | หมวด: ${book.Category}</small>
+                        </div>
+                        <button class="delete-btn" onclick="deleteBook(${book.BookID})">ลบ</button>
+                    </div>`;
+            });
+        }
+
+        async function addBook() {
+            const title = document.getElementById('title').value;
+            const isbn = document.getElementById('isbn').value;
+            const year = document.getElementById('year').value;
+            const category = document.getElementById('category').value;
+
+            if(!title) return alert("ใส่ชื่อหนังสือด้วยครับ");
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    Title: title, ISBN: isbn, YearPublished: parseInt(year), Category: category 
+                })
+            });
+            
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            loadBooks();
+        }
+
+        async function deleteBook(id) {
+            if(confirm('ยืนยันจะลบเล่มนี้?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                loadBooks();
+            }
+        }
+
+
+        loadBooks();
+    </script>
+</body>
+</html>
